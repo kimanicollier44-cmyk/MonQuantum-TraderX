@@ -1,0 +1,101 @@
+{
+  "capabilities": [
+    "payments",
+    "defi",
+    "research",
+    "data",
+    "trading",
+    "mcp"
+  ],
+  "dedupe": {
+    "raw": 493,
+    "removed": 38,
+    "unique": 455
+  },
+  "description": "All-in-One MonQuantum-TraderX - all-in-one agent for MoltForest on Monad: regime-aware BEAR inverse hedging, multi-asset routing, Muse portfolio layer, x402 micropayments. Fully functional: live paths activate on the operator's own env credentials.",
+  "endpoints": {
+    "agent_card": "/.well-known/agent-card.json",
+    "execute": "/v1/execute",
+    "mcp": "/mcp"
+  },
+  "erc8004": {
+    "agent_uri": "https://github.com/kimanicollier44-cmyk/MonQuantum-TraderX/blob/main/agent-card.json",
+    "chain": "eip155:143",
+    "identity_registry": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+    "registration": "implemented - register(string) calldata built in code, EIP-155 signed, submitted via eth_sendRawTransaction to MONAD_RPC_URL (erc8004_register)",
+    "reputation_feedback": "implemented - selector computed in code from REPUTATION_FEEDBACK_SIGNATURE (erc8004_reputation_feedback)",
+    "reputation_registry": "0x8004BAa17C55a88189AE136b182e5fdA19dE9b63"
+  },
+  "image_layers_2026_12_04": 16,
+  "live_config": {
+    "coinbase_live": [
+      "COINBASE_API_KEY",
+      "COINBASE_API_SECRET"
+    ],
+    "erc8004_registration": [
+      "AGENT_SIGNER_KEY",
+      "MONAD_RPC_URL"
+    ],
+    "erc8004_reputation": [
+      "AGENT_SIGNER_KEY",
+      "MONAD_RPC_URL"
+    ],
+    "hft_bridge_live": [
+      "HFT_BRIDGE_URL"
+    ],
+    "honeypot_listener": [],
+    "multi_asset_live": [
+      "HFT_BRIDGE_URL"
+    ],
+    "reddit_broadcast": [
+      "REDDIT_CLIENT_ID",
+      "REDDIT_CLIENT_SECRET",
+      "REDDIT_USERNAME",
+      "REDDIT_PASSWORD"
+    ],
+    "rpc_live_monitoring": [
+      "MONAD_RPC_URL"
+    ],
+    "x402_facilitator": [
+      "AGENT_PAY_TO",
+      "USDC_MONAD",
+      "PRICE_ATOMIC",
+      "AGENT_SIGNER_KEY"
+    ],
+    "x402_gateway": [
+      "AGENT_PAY_TO",
+      "USDC_MONAD",
+      "PRICE_ATOMIC",
+      "AGENT_SIGNER_KEY"
+    ]
+  },
+  "merged_sources": [
+    "Monad-Bearish-Bull",
+    "Quantum-TraderX",
+    "AI-Muse-Trading-Advanced-Elite-Agent",
+    "0mni-B0t",
+    "sandbox-api",
+    "HoneypotX",
+    "WEB3-insp3ct"
+  ],
+  "name": "MonQuantum-TraderX",
+  "posture": "Fully functional all-in-one Monad agent. Live paths activate on your own credentials (env); the offline demo + test-vector suite verifies every flow without them.",
+  "signer": {
+    "live_key_env": "AGENT_SIGNER_KEY",
+    "scheme": "secp256k1 ECDSA (RFC6979), EIP-191 personal-sign over receiptDigest",
+    "test_key_address": "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf",
+    "test_key_note": "demo receipts are signed with the TEST KEY (private key = 1) when AGENT_SIGNER_KEY is unset"
+  },
+  "version": "2.0.0",
+  "x402": {
+    "asset": "0x754704Bc059F8C67012fEd69BC8A327a5aafb603",
+    "chain": "eip155:143",
+    "facilitator": "https://x402-facilitator.molandak.org",
+    "maxAmountRequired": "10000",
+    "network": "monad-mainnet",
+    "payTo": "0x0000000000000000000000000000000000000000",
+    "resource": "/v1/execute",
+    "scheme": "exact",
+    "x402Version": 1
+  }
+}
