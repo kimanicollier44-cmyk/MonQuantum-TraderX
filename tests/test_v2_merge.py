@@ -109,3 +109,80 @@ def test_cli_layer_modes():
                  "trading-repos", "frameworks", "fintechs",
                  "crypto-sites", "gemini-loop"):
         assert omni.main([mode]) == 0, mode
+
+
+# ---- Gemini live door (2026-12-04): wired into the ONE decider seat
+
+class _FakeGeminiResp:
+    """MOCKED generateContent transport response (not a live call)."""
+
+    def __init__(self, payload):
+        self._body = omni.json.dumps(payload).encode()
+
+    def read(self):
+        return self._body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def test_gemini_no_key_off_zero_network(monkeypatch):
+    def _raise(*a, **k):
+        raise AssertionError("network attempted without a key")
+
+    monkeypatch.setattr(omni.urllib.request, "urlopen", _raise)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    out = omni.gemini_generate("probe")
+    assert out["state"] == "OFF"
+    assert out["network_attempts"] == 0
+    assert out["live_call_made"] is False
+    assert out["text"] is None
+    status = omni.gemini_status({})
+    assert status["key_present"] is False
+    assert status["status"] == "live-capable, key-gated"
+    assert status["verified_live"] is False
+
+
+def test_gemini_mocked_response_parses(monkeypatch):
+    seen = {}
+
+    def _fake(req, timeout=30):
+        seen["url"] = req.full_url
+        return _FakeGeminiResp({"candidates": [{"content": {
+            "parts": [{"text": "MOCKED reply"}]}}]})
+
+    monkeypatch.setattr(omni.urllib.request, "urlopen", _fake)
+    out = omni.gemini_generate(
+        "hello", env={"GEMINI_API_KEY": "mock-key"})
+    assert out["state"] == "LIVE_RESPONSE"
+    assert out["text"] == "MOCKED reply"
+    assert out["response_sha256"] == omni.sha256_hex("MOCKED reply")
+    assert out["request_sha256"] == omni.sha256_hex("hello")
+    assert "mock-key" not in omni.canonical(out)
+    assert ":generateContent" in seen["url"]
+    assert "gemini-2.5-flash" in seen["url"]
+
+
+def test_gemini_error_reported_not_faked():
+    def _fail(req, timeout=30):
+        raise OSError("simulated failure")
+
+    out = omni.gemini_generate(
+        "hello", env={"GEMINI_API_KEY": "mock-key"}, opener=_fail)
+    assert out["state"] == "ERROR"
+    assert out["text"] is None
+    assert out["live_call_made"] is False
+
+
+def test_gemini_wired_into_single_decider_not_a_new_feature():
+    rep = omni.feature_inventory_report()
+    assert rep["unique_features"] == 32
+    assert "gemini_generate" in \
+        omni.FEATURE_INVENTORY["council decider (Argon 4)"]
+    decider = omni.argon4_decide(env={})
+    assert decider["live_provider"]["provider"] == "google-gemini"
+    assert decider["live_provider"]["key_present"] is False
+    assert omni.main(["gemini"]) == 0

@@ -19,8 +19,8 @@
 ![Payments](https://img.shields.io/badge/Payments-x402%20exact-orange)
 ![Crypto](https://img.shields.io/badge/Crypto-secp256k1%20%2B%20keccak--256-purple)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
-![pytest](https://img.shields.io/badge/pytest-68%20passed-2ea44f)
-![CHECKS](https://img.shields.io/badge/CHECKS-98%2F98-2ea44f)
+![pytest](https://img.shields.io/badge/pytest-72%20passed-2ea44f)
+![CHECKS](https://img.shields.io/badge/CHECKS-102%2F102-2ea44f)
 ![Capabilities](https://img.shields.io/badge/Capabilities-6-blue)
 ![Registries](https://img.shields.io/badge/Registries-455%20unique%20entries-2ea44f)
 ![Duplicates Removed](https://img.shields.io/badge/Duplicates%20Removed-38-orange)
@@ -41,7 +41,7 @@
 - 🍯 **HoneypotX** — honeyroot-x engine shape over gateway attack logs, **plus a real bait listener** (`honeypot-listen`, stdlib `http.server`) that serves decoy responses and grades every attempt with the same classifier.
 - 🔍 **WEB3-insp3ct** — the offline RPC trace inspector **plus live RPC monitoring** via `MONAD_RPC_URL`.
 
-🏛️ **House council components:** **Gemini Argon 4 Extended Thinking (DECIDER seat)** — MAP → MODEL → STRESS → DECIDE, sha256 trace, tiers 2048/8192/32768, `GEMINI_API_KEY` names-only; its power is a **per-trade risk veto** (it can block one specific bad trade; it cannot disable a feature). Plus **both Google flows**: the **Gemini-FlowX planner** (9 subtasks / 5 levels / 3 agents / queue 0) and the **Google Flow video seat** (plan-only, `rendered = False`), and the Muse advisor seat.
+🏛️ **House council components:** **Gemini Argon 4 Extended Thinking (DECIDER seat)** — MAP → MODEL → STRESS → DECIDE, sha256 trace, tiers 2048/8192/32768, `GEMINI_API_KEY` read at call time only through the 🔑 **Gemini live door** (see Requirements) wired into this one seat; its power is a **per-trade risk veto** (it can block one specific bad trade; it cannot disable a feature). Plus **both Google flows**: the **Gemini-FlowX planner** (9 subtasks / 5 levels / 3 agents / queue 0) and the **Google Flow video seat** (plan-only, `rendered = False`), and the Muse advisor seat.
 
 🌉 On top sits the **MoltForest gateway**: ERC-8004 on-chain identity & reputation, x402 HTTP 402 micropayments, signed execution receipts, and multi-capability routing (**payments, defi, research, data, trading, mcp**). Pure-Python **keccak-256 and secp256k1** (RFC6979 deterministic ECDSA, EIP-55, ecrecover) are implemented from scratch and verified against published test vectors.
 
@@ -65,7 +65,7 @@
 | ✍️ Signed receipts | Every execution returns a secp256k1-signed receipt anyone can verify / recover |
 | 📣 Broadcast | Results queue or post live to Reddit when the four `REDDIT_*` vars are set |
 | 🗂️ Knowledge layers | 16 image layers as deduped registries: 493 raw → **455 unique**, 38 duplicates removed |
-| 🎛️ Feature discipline | **32 unique features, 37 CLI modes, zero duplicate copies of any feature** |
+| 🎛️ Feature discipline | **32 unique features, 38 CLI modes, zero duplicate copies of any feature** |
 
 ## ⚙️ How does this work? — step by step
 
@@ -99,9 +99,19 @@
 | ⛓️ Monad RPC | `MONAD_RPC_URL` |
 | ⚡ HFT bridge | `HFT_BRIDGE_URL` |
 | 🍯 Honeypot listener | `HONEYPOT_HOST`, `HONEYPOT_PORT` |
-| 🏛️ Council (optional) | `GEMINI_API_KEY` |
+| 🏛️ Council / 🔑 Gemini live door (optional) | `GEMINI_API_KEY`, `GEMINI_MODEL` (optional model override) |
 
 > ⚠️ Without the env for a live path, that path returns a precise **CONFIG-MISSING** report naming the missing vars. The offline demo and the full test suite need **no credentials at all**.
+
+### 🔑 Gemini live door — the decider's live provider
+
+> 🚪 **One door, one seat.** The Gemini API integration is wired **into the existing council DECIDER seat** (`argon4_decide`) as its live provider path (`gemini_generate`) — it is **not** a second Gemini feature, per the no-extra-copies rule. Feature count stays **32 unique**.
+
+- 🔐 **Key:** set `GEMINI_API_KEY` — as a **repo secret** on GitHub (Settings → Secrets and variables → Actions → New repository secret, name only: `GEMINI_API_KEY`) or as a **local environment variable** (`export GEMINI_API_KEY=...` in your shell). The value lives **only** in the environment: it is read at call time, never written to any file, never printed, and receipts/results stamp **hashes only**.
+- 🤖 **Model:** default `gemini-2.5-flash`, overridable with the `GEMINI_MODEL` env var. Endpoint: `https://generativelanguage.googleapis.com/v1beta` (`:generateContent`), called with pure-stdlib `urllib`.
+- ⚫ **NO key = OFF:** with no `GEMINI_API_KEY` in the environment the door is **OFF and makes zero network attempts** (proven in CHECKS + pytest with a network opener that raises if touched), and the decider runs its existing deterministic offline logic exactly as before.
+- 🧪 **Honest status: live-capable, key-gated / NOT verified-live.** No real call has been made with a real key yet; the response parser is verified with **MOCKED** responses only, labelled as mocked. A network/API failure is reported as `ERROR` — never replaced with invented text.
+- ⌨️ **Try it:** `python3 main.py gemini` prints the door status; `python3 main.py gemini "your prompt"` makes the live call when the key is set.
 
 ## 👥 Who is this for?
 
@@ -141,9 +151,9 @@ cd MonQuantum-TraderX
 pip install pytest
 
 # 3️⃣ Verify the build (no credentials needed)
-python3 main.py checks        # CHECKS 98/98
+python3 main.py checks        # CHECKS 102/102
 python3 main.py demo          # full deterministic demo, byte-identical
-pytest -q                     # 68 passed
+pytest -q                     # 72 passed
 
 # 4️⃣ Configure YOUR live credentials (names only — use your own values)
 export AGENT_PAY_TO="<your Monad address>"
@@ -259,7 +269,7 @@ One function/module/CLI mode per capability. No parallel re-implementations unde
 | Feature inventory check | `feature_inventory_report` |
 | Verification suite | `run_checks` |
 
-**32 unique features, 37 CLI modes, zero duplicates of either.**
+**32 unique features, 38 CLI modes, zero duplicates of either.**
 
 ### 🔀 Features merged from multiple sources into one implementation
 
@@ -306,7 +316,7 @@ flowchart TD
 
 ```bash
 python3 main.py                 # full deterministic demo (byte-identical)
-python3 main.py checks          # CHECKS suite: 98/98
+python3 main.py checks          # CHECKS suite: 102/102
 python3 main.py live-status     # LIVE-READY / NEEDS CONFIG per feature
 python3 main.py regime          # NSI + BEAR report
 python3 main.py hedge           # Regime & Inverse Hedging report
@@ -325,6 +335,7 @@ python3 main.py feedback        # ERC-8004 reputation feedback (needs env)
 python3 main.py classify        # kNN regime classifier agreement check
 python3 main.py flowx           # Gemini-FlowX subtask plan
 python3 main.py brains          # council seats report
+python3 main.py gemini          # Gemini live-door status (append a prompt to call it)
 # 2026-12-04 image layers:
 python3 main.py fintechs        # Top 24 private fintechs
 python3 main.py social-team     # Grok Bot team + quality gate
@@ -353,11 +364,11 @@ docker run --rm credkellar/monquantum-traderx:latest   # runs the demo
 
 ## 📜 Per-script flowchart diagrams
 
-### 🐍 `main.py` — the ONE merged agent (4,702 lines, pure stdlib)
+### 🐍 `main.py` — the ONE merged agent (4,924 lines, pure stdlib)
 
 ```mermaid
 flowchart TD
-    S([CLI argv]) --> M{Mode dispatch - 37 modes}
+    S([CLI argv]) --> M{Mode dispatch - 38 modes}
     M -->|demo / checks| V[run_checks + deterministic demo<br/>TEST KEY pk=1 + fake transports]
     M -->|regime / hedge| R[compute_nsi -> regime_for_nsi<br/>-> bear_pricing -> hedge_decision]
     M -->|gateway| G[handle_execute]
@@ -449,7 +460,7 @@ flowchart TD
     D --> E[Unified framework registry - 13]
     E --> F[Every registry: no duplicate normalized keys]
     F --> G[Counts: raw 493 / unique 455 / removed 38]
-    G --> H[Feature inventory: 32 features once,<br/>37 CLI modes, no duplicates]
+    G --> H[Feature inventory: 32 features once,<br/>38 CLI modes, no duplicates]
     H --> I[Merged features reference the<br/>ONE kept implementation]
     I --> J[Layers reference, never re-implement]
     J --> K[All 16 layer CLI modes run]
@@ -492,8 +503,8 @@ MonQuantum-TraderX/
 
 ## ✅ Verification (this build, run before delivery)
 
-- `pytest` — **68 passed** (58 carried-over engine tests, sol-plex tests removed with that source, + 10 new v2 dedupe/feature tests)
-- `python3 main.py checks` — **CHECKS 98/98** (88 carried-over + 10 new `v2_*` dedupe/feature checks)
+- `pytest` — **72 passed** (68 prior tests + 4 new Gemini live-door tests: no-key OFF with zero network attempts, MOCKED response parse, error reported-not-faked, single-decider wiring)
+- `python3 main.py checks` — **CHECKS 102/102** (98 prior + 4 new `gemini_*` live-door checks)
 - `python3 main.py demo` — exit 0, **double-run byte-identical**
 - `python3 main.py dedupe` — raw **493** / unique **455** / removed **38**, all registries clean
 - `sandbox_api.py` sha256 `28b3365c0466027079a4985520840f6532d7d9a0c5b4239b840e561f06de54b0` — verbatim, unchanged

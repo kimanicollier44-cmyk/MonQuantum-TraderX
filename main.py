@@ -2683,13 +2683,150 @@ def _trace(payload):
         json.dumps(payload, sort_keys=True).encode()).hexdigest()[:16]
 
 
-def argon4_decide(topic="monquantum-traderx-demo"):
+
+# ------------------------------------------------ Gemini live door
+# The ONE live provider for the council DECIDER seat below
+# (argon4_decide), following the proven OmniData-X pattern
+# (2026-12-02): real Gemini generateContent call code, stdlib
+# urllib only, against the real Google Generative Language API.
+# The key VALUE is never in any file: it is read from the
+# environment variable GEMINI_API_KEY at call time only, and only
+# its NAME is recorded here.
+#
+# Honest status: "live-capable, key-gated" - NOT verified-live:
+# no real call has been made with Darion's real key (the key is
+# his, owner-only, and was not available to this build). With no
+# key in the environment the door is OFF and makes ZERO network
+# attempts (proven in CHECKS + pytest by an opener/urlopen that
+# raises). The response parser is tested with MOCKED responses
+# only, labelled as mocked wherever they are used. Results stamp
+# hashes only - never the key.
+GEMINI_PROVIDER = {
+    "provider": "google-gemini",
+    "name": "Gemini (Google Generative Language API)",
+    "endpoint": "https://generativelanguage.googleapis.com/v1beta",
+    "secret_name": "GEMINI_API_KEY",
+    "model_env": "GEMINI_MODEL",
+    "default_model": "gemini-2.5-flash",
+    "status": "live-capable, key-gated",
+    "verified_live": False,
+    "seat": "council decider (Argon 4) - argon4_decide",
+    "note": "Real call code wired into the ONE existing decider "
+            "seat; no second Gemini feature exists. Parser tested "
+            "with MOCKED responses only. NOT live-tested: Darion's "
+            "real key was not available to this build. Set the "
+            "GEMINI_API_KEY env var (locally) or repo secret "
+            "(GitHub) to turn the door on.",
+}
+
+
+def _gemini_key(env=None):
+    """The key value, read from the environment at call time only.
+    Never stored, printed or logged anywhere in this engine."""
+    return _env_map(env).get(GEMINI_PROVIDER["secret_name"])
+
+
+def _gemini_model(env=None):
+    return (_env_map(env).get(GEMINI_PROVIDER["model_env"])
+            or GEMINI_PROVIDER["default_model"])
+
+
+def gemini_status(env=None):
+    """Live-door status for the decider seat. Key presence is read
+    from the environment - presence only; the value is never read
+    out into any report."""
+    present = bool(_gemini_key(env))
+    return {"provider": GEMINI_PROVIDER["provider"],
+            "name": GEMINI_PROVIDER["name"],
+            "endpoint": GEMINI_PROVIDER["endpoint"],
+            "model": _gemini_model(env),
+            "secret_name": GEMINI_PROVIDER["secret_name"],
+            "key_present": present,
+            "status": GEMINI_PROVIDER["status"],
+            "verified_live": GEMINI_PROVIDER["verified_live"],
+            "seat": GEMINI_PROVIDER["seat"],
+            "state": ("READY - key present (a live call is NOT yet "
+                      "verified)" if present else
+                      "OFF - no key in environment; zero network "
+                      "attempts")}
+
+
+def _gemini_parse(payload):
+    """Extract the text from a generateContent response payload.
+    Returns None when the payload carries no text part."""
+    try:
+        parts = payload["candidates"][0]["content"]["parts"]
+    except (KeyError, IndexError, TypeError):
+        return None
+    texts = [p["text"] for p in parts
+             if isinstance(p, dict) and "text" in p]
+    return "".join(texts) if texts else None
+
+
+def gemini_generate(prompt, env=None, opener=None):
+    """One live Gemini call for the decider seat.
+
+    No key in the environment -> OFF state, ZERO network attempts,
+    and no fabricated response (text is None). Key present -> a
+    real generateContent request via stdlib urllib; the parsed
+    text is returned as-is; a network/API failure is reported as
+    ERROR, never replaced with invented text. The result stamps
+    the request hash + response hash ONLY - never the key.
+    `opener` is injectable so CHECKS/pytest can substitute a
+    MOCKED transport; the production default is
+    urllib.request.urlopen.
+    """
+    base = {"provider": GEMINI_PROVIDER["provider"],
+            "endpoint": GEMINI_PROVIDER["endpoint"],
+            "model": _gemini_model(env),
+            "secret_name": GEMINI_PROVIDER["secret_name"],
+            "status": GEMINI_PROVIDER["status"],
+            "verified_live": GEMINI_PROVIDER["verified_live"],
+            "seat": GEMINI_PROVIDER["seat"]}
+    key = _gemini_key(env)
+    if not key:
+        return {**base, "state": "OFF", "key_present": False,
+                "network_attempts": 0, "live_call_made": False,
+                "text": None}
+    url = (f"{GEMINI_PROVIDER['endpoint']}/models/{base['model']}"
+           f":generateContent?key={key}")
+    body = json.dumps(
+        {"contents": [{"parts": [{"text": prompt}]}]}).encode()
+    req = urllib.request.Request(
+        url, data=body, method="POST",
+        headers={"Content-Type": "application/json"})
+    request_hash = sha256_hex(prompt)
+    open_fn = opener if opener is not None else urllib.request.urlopen
+    try:
+        with open_fn(req, timeout=30) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except Exception as exc:  # failure is reported, never faked over
+        return {**base, "state": "ERROR", "key_present": True,
+                "network_attempts": 1, "live_call_made": False,
+                "text": None, "error": type(exc).__name__,
+                "request_sha256": request_hash}
+    text = _gemini_parse(payload)
+    return {**base,
+            "state": ("LIVE_RESPONSE" if text is not None
+                      else "EMPTY_RESPONSE"),
+            "key_present": True, "network_attempts": 1,
+            "live_call_made": True, "text": text,
+            "request_sha256": request_hash,
+            "response_sha256": sha256_hex(text or "")}
+
+
+def argon4_decide(topic="monquantum-traderx-demo", env=None):
     """Gemini Argon 4 DECIDER seat: MAP->MODEL->STRESS->DECIDE.
 
     Its power is a per-trade risk VETO: it can block one specific
     bad trade (over-cap, kill-switch tripped, chamber-flagged). It
     cannot disable a feature - features activate on env config,
     not on council permission.
+
+    The seat's live provider path is gemini_generate() - the
+    Gemini live door wired into this ONE seat (no second Gemini
+    feature exists). decide() itself stays deterministic and
+    offline; it only reports the door's status (live_provider).
     """
     stages = ["MAP", "MODEL", "STRESS", "DECIDE"]
     payload = {"seat": "gemini-argon-4", "topic": topic,
@@ -2700,9 +2837,11 @@ def argon4_decide(topic="monquantum-traderx-demo"):
         "role": "DECIDER (trade-risk decisions)",
         "pipeline": stages,
         "tiers": [2048, 8192, 32768],
-        "key": "names-only (GEMINI_API_KEY name checked, value "
-               "never read)",
+        "key": "live door: the GEMINI_API_KEY value is read at "
+               "call time only, by gemini_generate; decide() "
+               "itself checks presence only, never the value",
         "live_calls": 0,
+        "live_provider": gemini_status(env),
         "decision": "PROCEED - every feature is functional; live "
                     "paths activate on env config",
         "can_veto_trade": True,
@@ -3679,7 +3818,9 @@ FEATURE_INVENTORY = {
     "regime classifier (kNN agreement check)":
         "classify_features (main.py) - mirrors regime_report "
         "policy, not a second regime detector",
-    "council decider (Argon 4)": "argon4_decide (main.py)",
+    "council decider (Argon 4)": "argon4_decide (main.py) - "
+        "live Gemini provider wired into this ONE seat via "
+        "gemini_generate (key-gated; not a second feature)",
     "council stress control": "argon4_stress_test (main.py)",
     "Muse advisor seat": "claude_advisor (main.py)",
     "FlowX subtask planner": "flowx_plan (main.py)",
@@ -3729,7 +3870,9 @@ FEATURE_MERGES = [
      "kept": "honeypotx_report (main.py)"},
     {"feature": "council decider (Argon 4)",
      "merged_from": ["house Gemini Argon 4 seat (existing build)",
-                     "Gemini 4 Argon (image 16)"],
+                     "Gemini 4 Argon (image 16)",
+                     "Gemini API live door (OmniData-X pattern, "
+                     "2026-12-04) - wired into this same seat"],
      "kept": "argon4_decide (main.py)"},
     {"feature": "signed execution receipts",
      "merged_from": ["x402 gateway receipts",
@@ -3742,7 +3885,7 @@ CLI_MODES_V2 = ["demo", "checks", "live-status", "rails",
                 "muse", "sandbox", "honeypot", "honeypot-listen",
                 "broadcast", "voice", "inspect", "rpc-live",
                 "register", "feedback", "classify", "flowx",
-                "brains", "fintechs", "social-team", "patterns",
+                "brains", "gemini", "fintechs", "social-team", "patterns",
                 "orchestration", "crypto-sites", "trading-repos",
                 "frameworks", "ecosystem", "copilot", "ai-tools",
                 "skills", "architecture", "polaris",
@@ -4298,6 +4441,78 @@ def run_checks():
         and len(brains["argon_stress"]["rails_breached"]) == 2
         and brains["argon_stress"]["trace_sha256_16"]
         == _trace(brains["argon_stress"]["trace_input"]))
+    # Gemini live door, wired into the ONE decider seat above:
+    # no key -> OFF with an opener that raises if touched (proves
+    # zero network attempts); the parser is exercised with a
+    # MOCKED response, labelled mocked; failures are reported,
+    # never faked over with invented text.
+    def _gem_boom(req, timeout=30):
+        raise RuntimeError("network attempted without a key")
+
+    class _GemFakeResp:
+        """MOCKED generateContent response (not a live call)."""
+
+        def __init__(self, payload):
+            self._body = json.dumps(payload).encode()
+
+        def read(self):
+            return self._body
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    _GEM_MOCK_TEXT = "MOCKED gemini reply (not a live call)"
+    _gem_seen = {}
+
+    def _gem_fake(req, timeout=30):
+        _gem_seen["url"] = req.full_url
+        return _GemFakeResp({"candidates": [{"content": {"parts": [
+            {"text": _GEM_MOCK_TEXT}]}}]})
+
+    def _gem_fail(req, timeout=30):
+        raise OSError("simulated network failure")
+
+    _gem_off = gemini_generate("probe", env={}, opener=_gem_boom)
+    _gem_mock = gemini_generate("probe prompt",
+                                env={"GEMINI_API_KEY": "mock-key"},
+                                opener=_gem_fake)
+    _gem_err = gemini_generate("probe prompt",
+                               env={"GEMINI_API_KEY": "mock-key"},
+                               opener=_gem_fail)
+    chk("gemini_no_key_off_zero_network",
+        _gem_off["state"] == "OFF"
+        and _gem_off["network_attempts"] == 0
+        and _gem_off["live_call_made"] is False
+        and _gem_off["text"] is None
+        and gemini_status({})["key_present"] is False
+        and gemini_status({})["verified_live"] is False
+        and gemini_status({})["status"]
+        == "live-capable, key-gated")
+    chk("gemini_mocked_response_parses_and_hashes_only",
+        _gem_mock["state"] == "LIVE_RESPONSE"
+        and _gem_mock["live_call_made"] is True
+        and _gem_mock["text"] == _GEM_MOCK_TEXT
+        and _gem_mock["response_sha256"] == sha256_hex(_GEM_MOCK_TEXT)
+        and _gem_mock["request_sha256"] == sha256_hex("probe prompt")
+        and "mock-key" not in canonical(_gem_mock)
+        and ":generateContent" in _gem_seen["url"]
+        and "/models/gemini-2.5-flash" in _gem_seen["url"])
+    chk("gemini_error_reported_never_faked",
+        _gem_err["state"] == "ERROR"
+        and _gem_err["text"] is None
+        and _gem_err["live_call_made"] is False
+        and _gem_err["error"] == "OSError")
+    chk("gemini_door_wired_into_single_decider",
+        brains["decider"]["live_provider"]["provider"]
+        == "google-gemini"
+        and brains["decider"]["live_provider"]["status"]
+        == "live-capable, key-gated"
+        and brains["decider"]["live_provider"]["verified_live"]
+        is False
+        and brains["decider"]["live_calls"] == 0)
     chk("claude_advisor_no_feature_control",
         "cannot disable features" in brains["advisor"]["authority"]
         and brains["advisor"]["live_calls"] == 0)
@@ -4677,6 +4892,13 @@ def main(argv=None):
         return 0
     if cmd == "brains":
         _print_json(brains_report())
+        return 0
+    if cmd == "gemini":
+        if len(argv) > 1:
+            out = gemini_generate(" ".join(argv[1:]))
+            _print_json(out)
+            return 0 if out.get("live_call_made") else 3
+        _print_json(gemini_status())
         return 0
     _layer_modes = {
         "fintechs": fintechs_report, "social-team": social_team_report,

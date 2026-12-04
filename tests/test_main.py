@@ -641,7 +641,7 @@ def test_checks_all_pass():
     checks = omni.run_checks()
     assert all(ok for _, ok in checks), [
         n for n, ok in checks if not ok]
-    assert len(checks) == 98
+    assert len(checks) == 102
 
 
 def test_cli_checks_command():
@@ -649,7 +649,7 @@ def test_cli_checks_command():
         [sys.executable, str(ROOT / "main.py"), "checks"],
         capture_output=True, text=True)
     assert proc.returncode == 0
-    assert "CHECKS 98/98" in proc.stdout
+    assert "CHECKS 102/102" in proc.stdout
 
 
 def test_cli_live_status_and_register_config_missing():
